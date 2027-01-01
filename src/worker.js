@@ -1,0 +1,95 @@
+const WORDS = ["MALAYALAM","CINEMA","MUSIC","KAXMOK","PREMALU","AVESHAM","DRISHYAM","PREMAM","LUCIFER","ROMANCHAM","HRIDAYAM","THALLUMAALA","NERU","MANJUMMEL","BANGALORE","KUMBALANGI","USTADHOTEL","SPADIKAM","DEVADOOTHAN","PULIMURUGAN"];
+const MOVIES = [
+"Manjummel Boys","Aavesham","Premalu","Drishyam","Bangalore Days","Premam","Kumbalangi Nights","2018","Lucifer","Pulimurugan",
+"Ustad Hotel","CID Moosa","Spadikam","Devadoothan","Thallumaala","Hridayam","RDX","Romancham","Neru","Bheeshma Parvam",
+" Bangalore","Classmates","Traffic","Mumbai Police","Memories","Anjaam Pathiraa","Forensic","Joseph","Uyare","Take Off",
+"Home","Android Kunjappan","Jaya Jaya Jaya Jaya Hey","Nna Thaan Case Kodu","Jan.E.Man","Maheshinte Prathikaaram","Ee.Ma.Yau","Angamaly Diaries","Kammattipaadam","Charlie",
+"Ennu Ninte Moideen","Action Hero Biju","Jacobinte Swargarajyam","Ohm Shanthi Oshaana"," ustad","Vellimoonga","Two Countries","Ayyappanum Koshiyum","Driving Licence","Kurup",
+"Kannur Squad","2018","Minnal Murali","Basil Joseph","Thanneer Mathan Dinangal","Super Sharanya","Joji","Nayattu","Ishq","Virus",
+"Premalu","Aadu","Aadu 2","Pattam Pole","Neelakasham Pachakadal Chuvanna Bhoomi","Kali","Bangalore Naatkal","Koode","Vaarikkuzhiyile Kolapathakam","Anuraga Karikkin Vellam",
+"Vikram","Kaithi","Jailer","Master","Leo","96","Soorarai Pottru","Jai Bhim","Vinnaithaandi Varuvaayaa","Sita Ramam",
+"RRR","Pushpa","Arjun Reddy","Mahanati","Eega","Baahubali","Kantara","Kirik Party","KGF","Charlie 777",
+"3 Idiots","Dangal","Andhadhun","Zindagi Na Milegi Dobara","Chhichhore","Queen","Taare Zameen Par","Lagaan","PK","Barfi!"
+].map(s=>s.trim()).filter((s,i,a)=>a.indexOf(s)===i);
+
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const clean = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g,"");
+function newRound(game) {
+  if (game === "cinema") {
+    const answer = pick(MOVIES);
+    return { game, answer, display: answer.replace(/[A-Za-z]/g,"_"), clueLevel:0, seconds:45, startedAt:Date.now(), round:Date.now() };
+  }
+  const answer = pick(WORDS);
+  return { game:"anagram", answer, display:answer.split("").sort(()=>Math.random()-.5).join(""), clueLevel:0, seconds:45, startedAt:Date.now(), round:Date.now() };
+}
+function publicState(s) {
+  const {answer,...safe}=s.roundState;
+  let clue = "";
+  if (safe.game === "cinema") {
+    const chars = answer.split(" ");
+    clue = safe.clueLevel===0 ? `${answer.length} characters · ${chars.length} word(s)` :
+      safe.clueLevel===1 ? `Word lengths: ${chars.map(x=>x.length).join(" - ")}` :
+      `Title pattern: ${answer.split("").map((c,i)=>c===" "?" / ":(i%2===0?c.toUpperCase():"_")).join("")}`;
+  } else {
+    clue = safe.clueLevel ? `Starts with ${answer[0]} · ${answer.length} letters` : "Unscramble the letters";
+  }
+  return {...s,roundState:{...safe,clue},scores:s.scores || {}};
+}
+export default {
+ async fetch(request, env) {
+  const url = new URL(request.url);
+  if (url.pathname.startsWith("/api/")) {
+   const write = request.method !== "GET";
+   if (write && (!env.INGEST_TOKEN || request.headers.get("x-ingest-token") !== env.INGEST_TOKEN))
+    return Response.json({error:"unauthorized"}, {status:401});
+   const id = env.GAME_ROOM.idFromName("kaxmok-main");
+   return env.GAME_ROOM.get(id).fetch(request);
+  }
+  if (url.pathname === "/health") return Response.json({ok:true,service:"KAXMOK live game"});
+  return env.ASSETS.fetch(request);
+ }
+};
+
+export class GameRoom {
+ constructor(ctx) { this.ctx=ctx; this.state=null; }
+ async load() {
+  if (!this.state) this.state = await this.ctx.storage.get("state") || {
+   activeGame:"anagram", roundState:newRound("anagram"), scores:{}, spotlight:null, updatedAt:Date.now()
+  };
+  return this.state;
+ }
+ async save() { this.state.updatedAt=Date.now(); await this.ctx.storage.put("state",this.state); }
+ async fetch(request) {
+  const u=new URL(request.url), s=await this.load();
+  if (u.pathname==="/api/state") return Response.json(publicState(s));
+  if (request.method!=="POST") return Response.json({error:"method not allowed"},{status:405});
+  let body={}; try { body=await request.json(); } catch {}
+  if (u.pathname==="/api/game") {
+   const game=String(body.game||"").toLowerCase();
+   if (!["anagram","cinema","off"].includes(game)) return Response.json({error:"unknown game"},{status:400});
+   s.activeGame=game;
+   if (game!=="off") s.roundState=newRound(game);
+   await this.save(); return Response.json({ok:true,state:publicState(s)});
+  }
+  if (u.pathname==="/api/round") {
+   if (s.activeGame==="off") return Response.json({error:"games are off"},{status:409});
+   s.roundState=newRound(s.activeGame); await this.save(); return Response.json({ok:true,state:publicState(s)});
+  }
+  if (u.pathname==="/api/hint") {
+   s.roundState.clueLevel=Math.min(3,(s.roundState.clueLevel||0)+1);
+   await this.save(); return Response.json({ok:true,state:publicState(s)});
+  }
+  if (u.pathname==="/api/guess") {
+   const name=String(body.name||"Viewer").slice(0,32);
+   const answer=String(body.answer||"");
+   if (s.activeGame==="off") return Response.json({correct:false,reason:"off"});
+   if (clean(answer)!==clean(s.roundState.answer)) return Response.json({correct:false});
+   s.scores[name]=(s.scores[name]||0)+10;
+   s.spotlight={name,points:s.scores[name],game:s.activeGame};
+   s.roundState=newRound(s.activeGame);
+   await this.save();
+   return Response.json({correct:true,points:10,state:publicState(s)});
+  }
+  return Response.json({error:"not found"},{status:404});
+ }
+}
