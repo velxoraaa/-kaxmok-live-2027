@@ -79,6 +79,39 @@ export class GameRoom {
    s.roundState.clueLevel=Math.min(3,(s.roundState.clueLevel||0)+1);
    await this.save(); return Response.json({ok:true,state:publicState(s)});
   }
+  if (u.pathname==="/api/chat") {
+   const name=String(body.name||body.username||"Viewer").replace(/^@/,"").slice(0,32);
+   const message=String(body.message||body.text||"").trim();
+   if (!message) return Response.json({ignored:true});
+   const command=message.toLowerCase().split(/\\s+/)[0];
+   const aliases={anagram:"anagram",cinema:"cinema",cinemafinder:"cinema"};
+   if (command==="!game") {
+    const requested=String(message.split(/\\s+/)[1]||"").toLowerCase();
+    const game=aliases[requested]||(["off","whoami","detective","snake"].includes(requested)?requested:null);
+    if (!game) return Response.json({handled:false,reason:"unknown game"});
+    s.activeGame=game;
+    if (game==="anagram"||game==="cinema") s.roundState=newRound(game);
+    await this.save(); return Response.json({handled:true,action:"switch",game});
+   }
+   if (command==="!hint" && s.activeGame!=="off") {
+    s.roundState.clueLevel=Math.min(3,(s.roundState.clueLevel||0)+1);
+    await this.save(); return Response.json({handled:true,action:"hint",state:publicState(s)});
+   }
+   if (command==="!next" && s.activeGame!=="off") {
+    s.roundState=newRound(s.activeGame); await this.save();
+    return Response.json({handled:true,action:"next",state:publicState(s)});
+   }
+   if (["anagram","cinema"].includes(s.activeGame)) {
+    const answer=String(s.roundState.answer||"");
+    if (clean(message)!==clean(answer)) return Response.json({handled:false,correct:false});
+    s.scores[name]=(s.scores[name]||0)+10;
+    s.spotlight={name,points:s.scores[name],game:s.activeGame};
+    s.roundState=newRound(s.activeGame);
+    await this.save();
+    return Response.json({handled:true,correct:true,name,points:10,state:publicState(s)});
+   }
+   return Response.json({handled:false,reason:"game has no chat handler yet"});
+  }
   if (u.pathname==="/api/guess") {
    const name=String(body.name||"Viewer").slice(0,32);
    const answer=String(body.answer||"");
