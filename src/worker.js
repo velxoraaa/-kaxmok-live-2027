@@ -137,7 +137,7 @@ function publicState(s) {
   } else {
     clue = safe.clueLevel ? `Starts with ${answer[0]} · ${answer.length} letters` : "Unscramble the letters";
   }
-  return {...s,roundState:{...safe,clue,secondsRemaining},scores:s.scores||{}};
+  return {...s,roundState:{...safe,clue,secondsRemaining},scores:(s.scores&&s.scores[s.activeGame])||{}};
 }
 export default {
  async fetch(request, env) {
@@ -202,7 +202,7 @@ export class GameRoom {
    const aliases={anagram:"anagram",cinema:"cinema",cinemafinder:"cinema"};
    if (command==="!game") {
     const requested=String(message.split(/\\s+/)[1]||"").toLowerCase();
-    const game=aliases[requested]||(["off","whoami","detective","snake"].includes(requested)?requested:null);
+    const game=aliases[requested]||(["off"].includes(requested)?requested:null);
     if (!game) return Response.json({handled:false,reason:"unknown game"});
     s.activeGame=game;
     if (game==="anagram"||game==="cinema") s.roundState=newRound(game);
@@ -219,8 +219,9 @@ export class GameRoom {
    if (["anagram","cinema"].includes(s.activeGame)) {
     const answer=String(s.roundState.answer||"");
     if (clean(message)!==clean(answer)) return Response.json({handled:false,correct:false});
-    s.scores[name]=(s.scores[name]||0)+10;
-    s.spotlight={name,points:s.scores[name],game:s.activeGame};
+    const board=s.scores[s.activeGame]||(s.scores[s.activeGame]={});
+    board[name]=(board[name]||0)+10;
+    s.spotlight={name,points:board[name],game:s.activeGame};
     s.roundState=newRound(s.activeGame);
     await this.save();
     return Response.json({handled:true,correct:true,name,points:10,state:publicState(s)});
