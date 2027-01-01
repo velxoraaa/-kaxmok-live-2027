@@ -118,7 +118,7 @@ function publicState(s) {
   const secondsRemaining=Math.max(0,(safe.seconds||45)-elapsed);
   let clue = "";
   if (safe.game === "cinema") {
-    const words=answer.split(/\\s+/);
+    const words=answer.split(/\s+/);
     const revealCount=safe.clueLevel===0?0:safe.clueLevel===1?Math.ceil(answer.length*.18):safe.clueLevel===2?Math.ceil(answer.length*.38):Math.ceil(answer.length*.62);
     let seen=0;
     const pattern=answer.split("").map(ch=>{
@@ -198,10 +198,10 @@ export class GameRoom {
    const name=String(body.name||body.username||"Viewer").replace(/^@/,"").slice(0,32);
    const message=String(body.message||body.text||"").trim();
    if (!message) return Response.json({ignored:true});
-   const command=message.toLowerCase().split(/\\s+/)[0];
+   const command=message.toLowerCase().split(/\s+/)[0];
    const aliases={anagram:"anagram",cinema:"cinema",cinemafinder:"cinema"};
    if (command==="!game") {
-    const requested=String(message.split(/\\s+/)[1]||"").toLowerCase();
+    const requested=String(message.split(/\s+/)[1]||"").toLowerCase();
     const game=aliases[requested]||(["off"].includes(requested)?requested:null);
     if (!game) return Response.json({handled:false,reason:"unknown game"});
     s.activeGame=game;
