@@ -9,12 +9,12 @@
 h1{font:800 38px 'Playfair Display',serif;letter-spacing:.04em;margin:12px 0 0;color:#f8f0df}
 .puzzle{font-size:54px;letter-spacing:.22em;font-weight:800;text-align:center;color:#f7dfaa;text-shadow:0 4px 28px #b17b3c55;overflow-wrap:anywhere}
 .clue{padding:18px 22px;border:1px solid #a889554a;border-radius:14px;background:#ffffff08;text-align:center;color:#e6d5b7;font-size:18px}
-.timer{height:7px;background:#ffffff14;border-radius:10px;overflow:hidden}.timer span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#9d6d38,#e9cc8c)}
+.timer{height:18px;position:relative;background:#ffffff14;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:flex-end;padding:0 9px}.timer span{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(90deg,#9d6d38,#e9cc8c);opacity:.75;transition:width .8s linear}.timer b{position:relative;z-index:1;font-size:11px;letter-spacing:.08em;color:#fff;font-variant-numeric:tabular-nums}
 .footer{display:flex;justify-content:space-between;color:#9e978e;font-size:13px;letter-spacing:.1em}
 .side{display:grid;grid-template-rows:1fr 1fr 1.2fr;gap:16px}.side-card{padding:22px 24px}
 .side-title{font-size:12px;letter-spacing:.22em;color:#c5a66e;font-weight:800}.spot{font:700 25px 'Playfair Display',serif;margin-top:18px}.muted{color:#9f9a92;font-size:14px;margin-top:8px}
 .score{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ffffff12;font-size:15px}.score b{color:#f1d49a}
 .tag{display:inline-block;border:1px solid #b8955c66;border-radius:99px;padding:7px 12px;color:#d9bd88;font-size:11px;letter-spacing:.12em}
-@media(max-width:900px){.stage{transform-origin:top left;}}
+@media(max-width:900px){.stage{transform:scale(.667);transform-origin:top left;}}
 
 .timer-label{margin-top:8px;text-align:right;color:#d9bd88;font-size:13px;font-weight:700;letter-spacing:.12em;font-variant-numeric:tabular-nums}
