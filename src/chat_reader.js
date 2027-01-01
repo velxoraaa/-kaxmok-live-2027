@@ -101,8 +101,8 @@ export class ChatReader {
             if (!item || item.type !== "LiveChatTextMessage") return;
 
             const chatItem = item.as(YTNodes.LiveChatTextMessage);
-            const name = String(chatItem.author?.name || "Viewer").replace(/^@/, "").slice(0, 32);
-            const message = String(chatItem.message || "").trim().slice(0, 500);
+            const name = String(chatItem.author?.name?.toString?.() || chatItem.author?.name || "Viewer").replace(/^@/, "").slice(0, 32);
+            const message = String(chatItem.message?.toString?.() || chatItem.message || "").trim().slice(0, 500);
             if (!message) return;
 
             const timestamp = item.hasKey("timestamp") ? String(item.timestamp) : "";
