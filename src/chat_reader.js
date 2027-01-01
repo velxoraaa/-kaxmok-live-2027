@@ -70,11 +70,7 @@ export class ChatReader {
 
     state.lastPollAt = new Date().toISOString();
     try {
-      const yt = await Innertube.create({
-        generate_session_locally: true,
-        retrieve_player: false,
-        enable_session_cache: true
-      });
+      const yt = await Innertube.create();
       const info = await yt.getInfo(state.videoId);
       const livechat = info.getLiveChat();
       const seen = new Set(state.seen || []);
@@ -140,8 +136,8 @@ export class ChatReader {
         livechat.start();
       });
 
-      await Promise.allSettled([...pending]);
       livechat.stop();
+      await Promise.allSettled([...pending]);
       if (receivedThisPoll || !state.lastError) state.lastError = null;
     } catch (error) {
       state.lastError = String(error?.message || error).slice(0, 300);
