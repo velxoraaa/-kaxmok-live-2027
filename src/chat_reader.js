@@ -79,6 +79,7 @@ export class ChatReader {
       const livechat = info.getLiveChat();
       const seen = new Set(state.seen || []);
       let receivedThisPoll = 0;
+      const pending = new Set();
 
       await new Promise((resolve) => {
         let settled = false;
@@ -94,8 +95,10 @@ export class ChatReader {
           state.lastError = String(error?.message || error).slice(0, 300);
           finish();
         });
+        livechat.on("end", finish);
 
-        livechat.on("chat-update", async (action) => {
+        livechat.on("chat-update", (action) => {
+          const task = (async () => {
           try {
             if (!action.is(YTNodes.AddChatItemAction)) return;
             const item = action.as(YTNodes.AddChatItemAction).item;
@@ -129,11 +132,15 @@ export class ChatReader {
           } catch (error) {
             state.lastError = String(error?.message || error).slice(0, 300);
           }
+          })();
+          pending.add(task);
+          task.finally(() => pending.delete(task));
         });
 
         livechat.start();
       });
 
+      await Promise.allSettled([...pending]);
       livechat.stop();
       if (receivedThisPoll || !state.lastError) state.lastError = null;
     } catch (error) {
