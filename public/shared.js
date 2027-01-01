@@ -7,6 +7,10 @@ function render(s,game){
  $("puzzle").textContent=game==="cinema"?(r.display||"?????"): (r.display||"");
  $("clue").textContent=r.clue||"Waiting for the next round…";
  $("round").textContent="ROUND "+String(r.round||"").slice(-5);
+ const timer=document.querySelector(".timer span");
+ if(timer){const remaining=Math.max(0,Number(r.secondsRemaining??45));timer.style.width=(remaining/45*100)+"%";}
+ const timerLabel=$("timerText");
+ if(timerLabel)timerLabel.textContent=String(Math.max(0,Number(r.secondsRemaining??45))).padStart(2,"0")+"s";
  const left=Math.max(0,Number(r.secondsRemaining??45));
  const time=$("timeLeft"); if(time) time.textContent=left+"s";
  const bar=document.querySelector(".timer span"); if(bar) bar.style.width=(left/45*100)+"%";
