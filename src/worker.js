@@ -1,3 +1,6 @@
+import { ChatReader } from "./chat_reader.js";
+export { ChatReader };
+
 const WORDS = ["MALAYALAM","CINEMA","MUSIC","KAXMOK","PREMALU","AVESHAM","DRISHYAM","PREMAM","LUCIFER","ROMANCHAM","HRIDAYAM","THALLUMAALA","NERU","MANJUMMEL","BANGALORE","KUMBALANGI","USTADHOTEL","SPADIKAM","DEVADOOTHAN","PULIMURUGAN"];
 const MOVIES = [
   "Manjummel Boys",
@@ -142,6 +145,13 @@ function publicState(s) {
 export default {
  async fetch(request, env) {
   const url = new URL(request.url);
+  if (url.pathname.startsWith("/api/chat-reader/")) {
+   const write = request.method !== "GET";
+   if (write && (!env.INGEST_TOKEN || request.headers.get("x-ingest-token") !== env.INGEST_TOKEN))
+    return Response.json({error:"unauthorized"}, {status:401});
+   const id = env.CHAT_READER.idFromName("kaxmok-youtube-chat");
+   return env.CHAT_READER.get(id).fetch(request);
+  }
   if (url.pathname.startsWith("/api/")) {
    const write = request.method !== "GET";
    if (write && (!env.INGEST_TOKEN || request.headers.get("x-ingest-token") !== env.INGEST_TOKEN))
