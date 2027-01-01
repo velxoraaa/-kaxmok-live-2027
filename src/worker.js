@@ -24,16 +24,30 @@ function newRound(game) {
 }
 function publicState(s) {
   const {answer,...safe}=s.roundState;
+  const elapsed=Math.floor((Date.now()-(safe.startedAt||Date.now()))/1000);
+  const secondsRemaining=Math.max(0,(safe.seconds||45)-elapsed);
   let clue = "";
   if (safe.game === "cinema") {
-    const chars = answer.split(" ");
-    clue = safe.clueLevel===0 ? `${answer.length} characters · ${chars.length} word(s)` :
-      safe.clueLevel===1 ? `Word lengths: ${chars.map(x=>x.length).join(" - ")}` :
-      `Title pattern: ${answer.split("").map((c,i)=>c===" "?" / ":(i%2===0?c.toUpperCase():"_")).join("")}`;
+    const words=answer.split(/\\s+/);
+    const revealCount=safe.clueLevel===0?0:safe.clueLevel===1?Math.ceil(answer.length*.18):safe.clueLevel===2?Math.ceil(answer.length*.38):Math.ceil(answer.length*.62);
+    let seen=0;
+    const pattern=answer.split("").map(ch=>{
+      if(ch===" ") return " / ";
+      seen++;
+      return ch==="-"||ch===":"?ch:(seen<=revealCount?ch.toUpperCase():"_");
+    }).join("");
+    const clueLines=[
+      `${answer.length} characters · ${words.length} word(s)`,
+      `Word lengths: ${words.map(w=>w.length).join(" - ")}`,
+      `Letter reveal: ${pattern}`,
+      `Final hint: starts with “${answer[0]}”`
+    ];
+    clue=clueLines[Math.min(safe.clueLevel||0,3)];
+    safe.display=pattern;
   } else {
     clue = safe.clueLevel ? `Starts with ${answer[0]} · ${answer.length} letters` : "Unscramble the letters";
   }
-  return {...s,roundState:{...safe,clue},scores:s.scores || {}};
+  return {...s,roundState:{...safe,clue,secondsRemaining},scores:s.scores||{}};
 }
 export default {
  async fetch(request, env) {
