@@ -7,6 +7,9 @@ function render(s,game){
  $("puzzle").textContent=game==="cinema"?(r.display||"?????"): (r.display||"");
  $("clue").textContent=r.clue||"Waiting for the next round…";
  $("round").textContent="ROUND "+String(r.round||"").slice(-5);
+ const left=Math.max(0,Number(r.secondsRemaining??45));
+ const time=$("timeLeft"); if(time) time.textContent=left+"s";
+ const bar=document.querySelector(".timer span"); if(bar) bar.style.width=(left/45*100)+"%";
  $("gameLabel").textContent=game==="cinema"?"CINEMA FINDER":"ANAGRAM ARENA";
  $("spotName").textContent=s.spotlight?.name||"Waiting for a winner";
  $("spotPoints").textContent=s.spotlight?String(s.spotlight.points)+" POINTS":"First correct answer gets the spotlight";
