@@ -75,6 +75,11 @@ export class GameRoom {
  async save() { this.state.updatedAt=Date.now(); await this.ctx.storage.put("state",this.state); }
  async fetch(request) {
   const u=new URL(request.url), s=await this.load();
+  // Rounds advance lazily on requests, so no always-running Worker alarm is needed.
+  if (s.activeGame!=="off" && s.roundState && Date.now()-(s.roundState.startedAt||0) >= (s.roundState.seconds||45)*1000) {
+   s.roundState=newRound(s.activeGame);
+   await this.save();
+  }
   if (u.pathname==="/api/state") return Response.json(publicState(s));
   if (request.method!=="POST") return Response.json({error:"method not allowed"},{status:405});
   let body={}; try { body=await request.json(); } catch {}
