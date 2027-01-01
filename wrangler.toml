@@ -4,13 +4,17 @@ compatibility_date = "2026-12-01"
 
 [durable_objects]
 bindings = [
-  { name = "GAME_ROOM", class_name = "GameRoom" }
+  { name = "GAME_ROOM", class_name = "GameRoom" },
+  { name = "CHAT_READER", class_name = "ChatReader" }
 ]
 
 [[migrations]]
 tag = "v1"
-new_sqlite_classes = ["GameRoom"]
+new_sqlite_classes = ["GameRoom", "ChatReader"]
 
 [assets]
 directory = "./public"
 binding = "ASSETS"
+
+[vars]
+LIVE_VIDEO_ID = "8glVIcMD8UM"
