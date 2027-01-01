@@ -158,8 +158,14 @@ export class GameRoom {
  constructor(ctx) { this.ctx=ctx; this.state=null; }
  async load() {
   if (!this.state) this.state = await this.ctx.storage.get("state") || {
-   activeGame:"anagram", roundState:newRound("anagram"), scores:{}, spotlight:null, updatedAt:Date.now()
+   activeGame:"anagram", roundState:newRound("anagram"), scores:{anagram:{},cinema:{}}, spotlight:null, updatedAt:Date.now()
   };
+  // Upgrade the earlier shared score object without losing existing totals.
+  if (!this.state.scores || Array.isArray(this.state.scores) || !("anagram" in this.state.scores)) {
+   const previous=this.state.scores||{};
+   this.state.scores={anagram:previous,cinema:{}};
+  }
+  if (!this.state.scores.cinema) this.state.scores.cinema={};
   return this.state;
  }
  async save() { this.state.updatedAt=Date.now(); await this.ctx.storage.put("state",this.state); }
@@ -226,8 +232,9 @@ export class GameRoom {
    const answer=String(body.answer||"");
    if (s.activeGame==="off") return Response.json({correct:false,reason:"off"});
    if (clean(answer)!==clean(s.roundState.answer)) return Response.json({correct:false});
-   s.scores[name]=(s.scores[name]||0)+10;
-   s.spotlight={name,points:s.scores[name],game:s.activeGame};
+   const board=s.scores[s.activeGame]||(s.scores[s.activeGame]={});
+   board[name]=(board[name]||0)+10;
+   s.spotlight={name,points:board[name],game:s.activeGame};
    s.roundState=newRound(s.activeGame);
    await this.save();
    return Response.json({correct:true,points:10,state:publicState(s)});
